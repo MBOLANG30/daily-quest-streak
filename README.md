@@ -28,6 +28,8 @@ dailyquest/
   dailyquest.gno       realm (quests, streaks, GRC20 token, Render)
   dailyquest_test.gno  17 unit tests (happy path, failure, boundary)
   gnomod.toml          module gno.land/r/g1wfz.../dailyquest, gno 0.9
+frontend/
+  index.html           static page (GnoConnect + qrender reads + tx links)
 ```
 
 ## Development
@@ -60,7 +62,16 @@ totalMinted accounting).
   OAuth; no API path found — checked the faucet-hub README + JS bundle).
   Dev address `g1wfzjrfyvysgj6y76lrh2c8zu6xj5df9s4gyuvr` currently holds 0
   ugnot (verified via RPC ABCI query). Deploy needs testnet GNOT for gas
-  + storage deposit.
+  + storage deposit (~0.7–1.3 GNOT for the realm bytes; faucet drips
+  100+ GNOT, so one claim covers it). Deploy command is prepared
+  (`gnokey maketx addpkg`, see research file §4 status).
+- M3 frontend: skeleton done. Static `frontend/index.html` (GnoConnect
+  meta + `vm/qrender` reads + `$help&func=` tx links + CLI fallback).
+  Read path verified live against local gnodev; tx-link shape returns
+  200 from gnoweb; JS syntax checked. Groq review APPROVE-WITH-FIXES —
+  5 fixes applied, 1 rejected with docs evidence (see
+  `m3-review-verdict.md`). Full end-to-end check (real wallet + live
+  testnet realm) waits on M2 unblocking.
 
 ## License
 
