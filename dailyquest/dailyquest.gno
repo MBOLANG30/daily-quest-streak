@@ -96,7 +96,11 @@ func CheckIn(cur realm) int {
 	if s.lastDay == day-1 {
 		s.count++
 	} else {
+		// Streak broken: restart at 1 and re-arm the milestone bonuses
+		// so a fresh run can earn them again (once per streak).
 		s.count = 1
+		s.claimed7 = false
+		s.claimed30 = false
 	}
 	s.lastDay = day
 	streaks[caller] = s
@@ -114,7 +118,6 @@ func CheckIn(cur realm) int {
 	}
 	mustMint(caller, reward)
 	totalCheckIns++
-	totalMinted += reward
 	return s.count
 }
 
@@ -131,7 +134,6 @@ func HodlerQuest(cur realm) int64 {
 	}
 	hodlerClaimed[caller] = day
 	mustMint(caller, hodlerReward)
-	totalMinted += hodlerReward
 	return hodlerReward
 }
 
@@ -189,6 +191,9 @@ func mustMint(to address, amount int64) {
 	if err := privateLedger.Mint(to, amount); err != nil {
 		panic(err.Error())
 	}
+	// Single place where minted supply is accounted, so totalMinted
+	// always equals the sum of all mints (rewards and test setup alike).
+	totalMinted += amount
 }
 
 // streakEntry is one row of the leaderboard.
