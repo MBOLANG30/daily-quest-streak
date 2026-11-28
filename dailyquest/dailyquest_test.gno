@@ -225,3 +225,65 @@ func TestQuestOfDay(cur realm, t *testing.T) {
 	}
 	uassert.True(t, found)
 }
+
+func TestStreakResetClearsMilestoneFlags(cur realm, t *testing.T) {
+	resetTestState(cross(cur))
+	alice := testutils.TestAddress("alice")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	day := today()
+
+	// Previous run: 12-day streak, 7-day bonus already claimed, then a gap.
+	streaks[alice] = streak{count: 12, lastDay: day - 3, claimed7: true}
+
+	CheckIn(cross(cur))
+	uassert.Equal(t, 1, StreakOf(alice))
+	uassert.False(t, streaks[alice].claimed7)
+
+	// New run reaches day 7 again: the bonus must be paid a second time.
+	streaks[alice] = streak{count: 6, lastDay: day - 1, claimed7: false}
+	before := Token.BalanceOf(alice)
+	CheckIn(cross(cur))
+	uassert.Equal(t, 7, StreakOf(alice))
+	uassert.Equal(t, checkInReward+streak7Bonus, Token.BalanceOf(alice)-before)
+}
+
+func TestStreakBeyondThirty(cur realm, t *testing.T) {
+	resetTestState(cross(cur))
+	alice := testutils.TestAddress("alice")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	day := today()
+
+	// Day 31 of a run: no milestone bonus, streak keeps counting.
+	streaks[alice] = streak{count: 30, lastDay: day - 1, claimed7: true, claimed30: true}
+	before := Token.BalanceOf(alice)
+
+	count := CheckIn(cross(cur))
+
+	uassert.Equal(t, 31, count)
+	uassert.Equal(t, checkInReward, Token.BalanceOf(alice)-before)
+	uassert.Equal(t, 31, StreakOf(alice))
+}
+
+func TestRenderMalformedPaths(cur realm, t *testing.T) {
+	resetTestState(cross(cur))
+
+	// Malformed addresses do NOT panic: address() conversion of an
+	// arbitrary string yields a (zero-balance) address. Verified live.
+	uassert.Equal(t, "0\n", Render("balance/!!!"))
+	uassert.Equal(t, "0\n", Render("balance/"))
+	uassert.Equal(t, "404\n", Render("bogus/path"))
+	uassert.Equal(t, "404\n", Render("balance/a/b"))
+}
+
+func TestHodlerQuestTotalMinted(cur realm, t *testing.T) {
+	resetTestState(cross(cur))
+	alice := testutils.TestAddress("alice")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	mustMint(alice, 100)
+
+	HodlerQuest(cross(cur))
+
+	// totalMinted counts every mint: 100 setup + 25 Hodler reward.
+	uassert.Equal(t, int64(125), TotalMinted())
+	uassert.Equal(t, int64(125), Token.TotalSupply())
+}
