@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Quest Streak — Gno.land</title>
+<meta name="description" content="On-chain daily quests with streaks, GRC20 Quest Ale (QALE) rewards and a leaderboard. Gnome Tavern Hackathon entry.">
+<!-- GnoConnect (docs.gno.land/resources/gnoconnect): lets Adena / Gnoweb
+     recognise this page as a Gno app and build transactions from it.
+     Default = Onyx testnet. Add ?env=local to point at a local gnodev.
+     The env script below runs in <head>, right after the meta tags, so
+     the values are final before any wallet content script reads them. -->
+<meta name="gnoconnect:rpc" content="https://rpc.latest.testnets.gno.land:443">
+<meta name="gnoconnect:chainid" content="onyx-1">
+<meta name="gnoconnect:txdomains" content="auto,latest.testnets.gno.land">
+<script>
+"use strict";
+// Runs during <head> parsing: finalise GnoConnect meta + page config
+// before any wallet content script can read the DOM.
+(function () {
+  var p = new URLSearchParams(location.search);
+  if (p.get("env") !== "local") return;
+  var set = function (name, v) {
+    var m = document.querySelector('meta[name="' + name + '"]');
+    if (m) m.content = v;
+  };
+  set("gnoconnect:rpc", "http://127.0.0.1:26657");
+  set("gnoconnect:chainid", "dev");
+  set("gnoconnect:txdomains", "auto,127.0.0.1:8888");
+})();
+</script>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  h1 { font-size: 1.6rem; margin-bottom: 0; }
+  .sub { color: gray; margin-top: 0.2rem; }
+  .card { border: 1px solid #8884; border-radius: 12px; padding: 1rem; margin: 1rem 0; }
+  .quest { font-size: 1.15rem; font-weight: 600; }
+  button { font-size: 1rem; padding: 0.6rem 1.2rem; border-radius: 8px; border: 1px solid #888; background: #2f7d32; color: #fff; cursor: pointer; margin-right: 0.5rem; }
+  button.secondary { background: transparent; color: inherit; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  input { font-size: 1rem; padding: 0.5rem; width: 100%; box-sizing: border-box; border-radius: 8px; border: 1px solid #888; }
+  code { background: #8882; padding: 0.15rem 0.4rem; border-radius: 4px; word-break: break-all; }
+  pre { background: #8882; padding: 0.75rem; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+  .muted { color: gray; font-size: 0.9rem; }
+  .error { color: #c0392b; }
+  ol { padding-left: 1.2rem; }
+</style>
+</head>
+<body>
+<h1>Daily Quest Streak</h1>
+<p class="sub">On-chain daily quests · streaks · <strong>Quest Ale (QALE)</strong> rewards · leaderboard. Built for the Gnome Tavern Hackathon.</p>
+
+<div class="card">
+  <div class="quest" id="quest">Loading today's quest…</div>
+  <p id="totals" class="muted">Loading totals…</p>
+  <p>
+    <button id="btn-checkin">Check in today (+10 QALE)</button>
+    <button id="btn-hodler" class="secondary">Hodler quest (+25 QALE)</button>
+  </p>
+  <p class="muted">Check-in opens your wallet (Adena) to sign a <code>CheckIn</code> call on the realm. One check-in per address per day. 7-day streak +50 QALE, 30-day streak +200 QALE. Hodler quest needs ≥ 100 QALE, once a day.</p>
+  <p id="tx-status" class="muted"></p>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Top streaks</h2>
+  <ol id="leaderboard"><li>Loading…</li></ol>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Check your address</h2>
+  <input id="addr" type="text" placeholder="g1…" autocomplete="off" spellcheck="false">
+  <p style="margin-top:0.5rem"><button id="btn-lookup" class="secondary">Look up</button></p>
+  <p id="lookup-result" class="muted"></p>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">No wallet? Use the CLI</h2>
+  <p class="muted">Same calls with <code>gnokey</code> (testnet Onyx):</p>
+  <pre id="cli-cmd">gnokey maketx call -pkgpath "gno.land/r/g1wfzjrfyvysgj6y76lrh2c8zu6xj5df9s4gyuvr/dailyquest" -func CheckIn -send "" -gas-fee 1000000ugnot -gas-wanted 2000000 -remote https://rpc.latest.testnets.gno.land:443 -chainid onyx-1 &lt;your-key&gt;</pre>
+  <p class="muted">Realm: <a id="realm-link" href="https://latest.testnets.gno.land/r/g1wfzjrfyvysgj6y76lrh2c8zu6xj5df9s4gyuvr/dailyquest">latest.testnets.gno.land/r/g1wfzjrfyvysgj6y76lrh2c8zu6xj5df9s4gyuvr/dailyquest</a><br>
+  Source: <a href="https://github.com/MBOLANG30/daily-quest-streak">github.com/MBOLANG30/daily-quest-streak</a></p>
+</div>
+
+<script>
+"use strict";
+// --- config: testnet by default, ?env=local for a local gnodev ---
+const REALM = "gno.land/r/g1wfzjrfyvysgj6y76lrh2c8zu6xj5df9s4gyuvr/dailyquest";
+const REALM_SHORT = "r/g1wfzjrfyvysgj6y76lrh2c8zu6xj5df9s4gyuvr/dailyquest";
+const ENVS = {
+  testnet: { rpc: "https://rpc.latest.testnets.gno.land:443", chain: "onyx-1", web: "https://latest.testnets.gno.land" },
+  local:   { rpc: "http://127.0.0.1:26657", chain: "dev", web: "http://127.0.0.1:8888" },
+};
+const params = new URLSearchParams(location.search);
+const ENV = ENVS[params.get("env")] ? params.get("env") : "testnet";
+const CFG = ENVS[ENV];
+
+if (ENV === "local") {
+  document.getElementById("realm-link").href = CFG.web + "/" + REALM_SHORT;
+  document.getElementById("realm-link").textContent = CFG.web + "/" + REALM_SHORT;
+  document.getElementById("cli-cmd").textContent =
+    'gnokey maketx call -pkgpath "' + REALM + '" -func CheckIn -send "" -gas-fee 1000000ugnot -gas-wanted 2000000 -remote 127.0.0.1:26657 -chainid dev <your-key>';
+}
+
+// --- read state via vm/qrender (ABCI query; data = "<pkgPath>:<args>") ---
+async function qrender(args) {
+  const data = REALM + ":" + (args || "");
+  // The tm2 RPC expects `data` base64-encoded.
+  const url = CFG.rpc + "/abci_query?path=vm/qrender&data=" + encodeURIComponent(btoa(data));
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("RPC HTTP " + res.status);
+  const json = await res.json();
+  const resp = json.result && json.result.response;
+  if (!resp) throw new Error("bad RPC response");
+  // tm2 ABCI responses carry errors in ResponseBase.Error (verified live);
+  // also honour a non-zero Code if a node reports one.
+  if (resp.Error || (resp.Code && resp.Code !== 0)) throw new Error("qrender error: " + (resp.Log || "unknown"));
+  // Data is base64 of the Render() output.
+  return atob(resp.Data || "");
+}
+
+function parseHome(md) {
+  const quest = (md.match(/^Today's quest:\s*(.*)$/m) || [])[1] || "—";
+  const checkins = (md.match(/Total check-ins: (\d+)/) || [])[1] || "0";
+  const minted = (md.match(/Total QALE minted: (\d+)/) || [])[1] || "0";
+  const supply = (md.match(/QALE supply: (\d+)/) || [])[1] || "0";
+  const rows = [];
+  const re = /^(\d+)\. (\S+) — (\d+) day streak$/gm;
+  let m;
+  while ((m = re.exec(md)) !== null) rows.push({ addr: m[2], count: m[3] });
+  return { quest, checkins, minted, supply, rows };
+}
+
+async function refresh() {
+  try {
+    const home = parseHome(await qrender(""));
+    document.getElementById("quest").textContent = "Today's quest: " + home.quest;
+    document.getElementById("totals").textContent =
+      "Total check-ins: " + home.checkins + " · QALE minted: " + home.minted + " · supply: " + home.supply + " (" + ENV + ")";
+    const lb = document.getElementById("leaderboard");
+    lb.innerHTML = "";
+    if (home.rows.length === 0) {
+      lb.innerHTML = "<li>No check-ins yet. Be the first!</li>";
+    } else {
+      for (const r of home.rows) {
+        const li = document.createElement("li");
+        li.textContent = r.addr + " — " + r.count + " day streak";
+        lb.appendChild(li);
+      }
+    }
+  } catch (e) {
+    document.getElementById("quest").textContent = "Could not load the realm.";
+    document.getElementById("totals").textContent = "";
+    document.getElementById("totals").classList.add("error");
+    document.getElementById("totals").textContent = "Error: " + e.message + " (env: " + ENV + ", rpc: " + CFG.rpc + ")";
+    document.getElementById("leaderboard").innerHTML = "<li>Unavailable — realm not deployed yet or RPC unreachable.</li>";
+  }
+}
+
+// --- write actions: GnoConnect tx links (handled by Adena / Gnoweb) ---
+function txLink(funcName) {
+  return CFG.web + "/" + REALM_SHORT + "$help&func=" + funcName;
+}
+function openTx(funcName, label) {
+  document.getElementById("tx-status").textContent = "Opening " + label + " in your wallet… (approve the transaction there)";
+  const a = document.createElement("a");
+  a.href = txLink(funcName);
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.click();
+}
+document.getElementById("btn-checkin").addEventListener("click", () => openTx("CheckIn", "CheckIn"));
+document.getElementById("btn-hodler").addEventListener("click", () => openTx("HodlerQuest", "HodlerQuest"));
+
+// --- address lookup via qrender balance/<addr> + streak/<addr> ---
+document.getElementById("btn-lookup").addEventListener("click", async () => {
+  const addr = document.getElementById("addr").value.trim();
+  const out = document.getElementById("lookup-result");
+  if (!addr) { out.textContent = "Enter a g1… address first."; return; }
+  out.textContent = "Looking up…";
+  try {
+    const bal = (await qrender("balance/" + addr)).trim();
+    const streak = (await qrender("streak/" + addr)).trim();
+    out.textContent = addr + " — balance: " + bal + " QALE · streak: " + streak + " day(s)";
+  } catch (e) {
+    out.textContent = "Lookup failed: " + e.message;
+  }
+});
+
+refresh();
+</script>
+</body>
+</html>
