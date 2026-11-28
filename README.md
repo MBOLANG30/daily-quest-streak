@@ -26,7 +26,7 @@ Gno.land realm built for the **Gnome Tavern Hackathon** (DoraHacks).
 ```
 dailyquest/
   dailyquest.gno       realm (quests, streaks, GRC20 token, Render)
-  dailyquest_test.gno  13 unit tests (happy path, failure, boundary)
+  dailyquest_test.gno  17 unit tests (happy path, failure, boundary)
   gnomod.toml          module gno.land/r/g1wfz.../dailyquest, gno 0.9
 ```
 
@@ -41,18 +41,26 @@ gno lint ./...
 gno test ./...
 ```
 
-All 13 tests pass (check-in, double check-in abort, streak continue/reset,
-7-day and 30-day bonuses, milestone-once-only, Hodler quest, admin-only
-SetQuest + validation, Render paths, leaderboard ordering, quest of day).
+All 17 tests pass (check-in, double check-in abort, streak continue/reset,
+7-day and 30-day bonuses, milestone-once-only, milestone re-arm after a
+gap, day-31 no-bonus, Hodler quest, admin-only SetQuest + validation,
+Render paths incl. malformed input, leaderboard ordering, quest of day,
+totalMinted accounting).
 
 ## Status
 
 - M0 setup: repo + realm skeleton + dev key + toolchain — done.
-- M1 realm core: done, 13/13 tests pass, `gno fmt/lint` clean.
+- M1 realm core: done. **17/17 tests pass**, `gno fmt/lint` clean, Groq
+  ammo review APPROVE-WITH-FIXES — 2 valid findings fixed (milestone
+  flags reset on streak break; `totalMinted` accounted in `mustMint`),
+  4 rejected with evidence (see `m1-review-groq.md` + verification
+  notes). Realm renders live on local `gnodev` (verified).
 - M2 testnet deploy: **blocked — faucet needs a browser + reCAPTCHA**
-  (faucet.gno.land is a JS SPA with Google reCAPTCHA; no API path found).
+  (faucet.gno.land is a JS SPA with Google reCAPTCHA/hCaptcha + GitHub
+  OAuth; no API path found — checked the faucet-hub README + JS bundle).
   Dev address `g1wfzjrfyvysgj6y76lrh2c8zu6xj5df9s4gyuvr` currently holds 0
-  ugnot. Deploy needs testnet GNOT for gas + storage deposit.
+  ugnot (verified via RPC ABCI query). Deploy needs testnet GNOT for gas
+  + storage deposit.
 
 ## License
 
