@@ -57,21 +57,20 @@ totalMinted accounting).
   flags reset on streak break; `totalMinted` accounted in `mustMint`),
   4 rejected with evidence (see `m1-review-groq.md` + verification
   notes). Realm renders live on local `gnodev` (verified).
-- M2 testnet deploy: **blocked — faucet needs a browser + reCAPTCHA**
-  (faucet.gno.land is a JS SPA with Google reCAPTCHA/hCaptcha + GitHub
-  OAuth; no API path found — checked the faucet-hub README + JS bundle).
-  Dev address `g1wfzjrfyvysgj6y76lrh2c8zu6xj5df9s4gyuvr` currently holds 0
-  ugnot (verified via RPC ABCI query). Deploy needs testnet GNOT for gas
-  + storage deposit (~0.7–1.3 GNOT for the realm bytes; faucet drips
-  100+ GNOT, so one claim covers it). Deploy command is prepared
-  (`gnokey maketx addpkg`, see research file §4 status).
-- M3 frontend: skeleton done. Static `frontend/index.html` (GnoConnect
-  meta + `vm/qrender` reads + `$help&func=` tx links + CLI fallback).
-  Read path verified live against local gnodev; tx-link shape returns
-  200 from gnoweb; JS syntax checked. Groq review APPROVE-WITH-FIXES —
-  5 fixes applied, 1 rejected with docs evidence (see
-  `m3-review-verdict.md`). Full end-to-end check (real wallet + live
-  testnet realm) waits on M2 unblocking.
+- M2 testnet deploy: **done 28 Nov 2026.** Faucet claimed (300 GNOT);
+  realm deployed to Onyx testnet, tx
+  `UqEaJ4gTvldn9dAX7m1UZW8wZhU3tWKJCJnP7gbhuSY=`, block 1478900, and
+  passed gpas the same day. The package is waiting on a package approver
+  to run `MsgEnablePackage` before it renders live — activation is being
+  followed up in the Gno.land Discord (#technical-questions). Until then
+  the realm logic is exercised by the test suite and local `gnodev`.
+- M3 frontend: done. Static `frontend/index.html` (GnoConnect meta +
+  `vm/qrender` reads + `$help&func=` tx links + CLI fallback). Read path
+  verified live against local gnodev; tx-link shape returns 200 from
+  gnoweb; JS syntax checked. Groq review APPROVE-WITH-FIXES — 5 fixes
+  applied, 1 rejected with docs evidence (see `m3-review-verdict.md`).
+  Full end-to-end check against the live testnet realm runs as soon as
+  the package is enabled.
 
 ## License
 
